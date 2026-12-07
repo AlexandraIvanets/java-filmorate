@@ -1,11 +1,15 @@
 package ru.yandex.practicum.filmorate.model;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import ru.yandex.practicum.filmorate.validation.ReleaseDateConstraint;
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Data
 public class Film {
@@ -14,7 +18,18 @@ public class Film {
     private String name;
     @Size(max = 200, message = "Максимальная длина описания — 200 символов")
     private String description;
+    @NotNull(message = "дата релиза не может быть пустой")
+    @ReleaseDateConstraint
     private LocalDate releaseDate;
     @Positive(message = "Продолжительность фильма должна быть положительным числом")
     private Integer duration;
+    private Set<Long> fans = new HashSet<>();
+
+    public void addFan(Long userId) {
+        fans.add(userId);
+    }
+
+    public void deleteFan(Long friendId) {
+        fans.remove(friendId);
+    }
 }
