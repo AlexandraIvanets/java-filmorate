@@ -23,7 +23,6 @@ public class User {
     @PastOrPresent(message = "дата рождения не может быть в будущем")
     private LocalDate birthday;
     private Set<Long> friends = new HashSet<>();
-    private Set<Long> favoriteFilms = new HashSet<>();
 
     public void addFriend(Long friendId) {
         friends.add(friendId);
@@ -31,13 +30,5 @@ public class User {
 
     public void deleteFriend(Long friendId) {
         friends.remove(friendId);
-    }
-
-    public void addFavoriteFilm(Long filmId) {
-        favoriteFilms.add(filmId);
-    }
-
-    public void deleteFavoriteFilm(Long filmId) {
-        favoriteFilms.remove(filmId);
     }
 }

@@ -39,10 +39,7 @@ public class InMemoryUserStorage implements UserStorage {
     @Override
     public User addUser(User user) {
         log.debug("Add new user: {}", user);
-        if (user.getName() == null || user.getName().isBlank()) {
-            log.debug("Login is the name");
-            user.setName(user.getLogin());
-        }
+        setLoginAsANameIfAbsent(user);
         user.setId(getNextId());
         users.put(user.getId(), user);
         log.info("Created user: {}", user);
@@ -55,12 +52,8 @@ public class InMemoryUserStorage implements UserStorage {
         User oldUser = getUser(newUser.getId());
         oldUser.setEmail(newUser.getEmail());
         oldUser.setLogin(newUser.getLogin());
-        if (newUser.getName() == null || newUser.getName().isBlank()) {
-            log.debug("Login is the name");
-            oldUser.setName(oldUser.getLogin());
-        } else {
-            oldUser.setName(newUser.getName());
-        }
+        setLoginAsANameIfAbsent(newUser);
+        oldUser.setName(newUser.getName());
         oldUser.setBirthday(newUser.getBirthday());
         log.info("Updated user: {}", oldUser);
         return oldUser;
@@ -81,5 +74,12 @@ public class InMemoryUserStorage implements UserStorage {
         getUser(id);
         users.remove(id);
         log.info("Deleted user with id: {}", id);
+    }
+
+    private void setLoginAsANameIfAbsent(User user) {
+        if (user.getName() == null || user.getName().isBlank()) {
+            log.debug("Login is the name");
+            user.setName(user.getLogin());
+        }
     }
 }

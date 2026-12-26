@@ -29,7 +29,6 @@ class FilmControllerTest {
         FilmStorage filmStorage = new InMemoryFilmStorage();
         userStorage = new InMemoryUserStorage();
         FilmService filmService = new FilmService(filmStorage, userStorage);
-
         filmController = new FilmController(filmService);
     }
 
@@ -150,7 +149,6 @@ class FilmControllerTest {
         filmController.likeFilm(film.getId(), user.getId());
 
         Assertions.assertEquals(Set.of(user.getId()), film.getFans());
-        Assertions.assertTrue(userStorage.getUser(user.getId()).getFavoriteFilms().contains(film.getId()));
     }
 
     @Test
@@ -195,7 +193,6 @@ class FilmControllerTest {
         filmController.deleteLike(film.getId(), user.getId());
 
         Assertions.assertTrue(film.getFans().isEmpty());
-        Assertions.assertFalse(userStorage.getUser(user.getId()).getFavoriteFilms().contains(film.getId()));
     }
 
     @Test

@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.model.Film;
-import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -38,19 +37,17 @@ public class FilmService {
 
     public void addLike(Long id, Long userId) {
         log.debug("Adding like to Film {} by User {}", id, userId);
-        User user = userStorage.getUser(userId);
+        userStorage.getUser(userId);
         Film film = filmStorage.getFilm(id);
         film.addFan(userId);
-        user.addFavoriteFilm(id);
         log.debug("Added like to Film {} by User {}", id, userId);
     }
 
     public void deleteLike(Long id, Long userId) {
         log.debug("Removing like to Film {} by User {}", id, userId);
-        User user = userStorage.getUser(userId);
+        userStorage.getUser(userId);
         Film film = filmStorage.getFilm(id);
         film.deleteFan(userId);
-        user.deleteFavoriteFilm(id);
         log.debug("Removed like to Film {} by User {}", id, userId);
     }
 
