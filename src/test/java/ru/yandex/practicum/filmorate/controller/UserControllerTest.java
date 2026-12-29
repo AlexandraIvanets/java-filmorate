@@ -6,15 +6,21 @@ import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.user.InMemoryUserStorage;
+import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.time.LocalDate;
+import java.util.List;
 
 class UserControllerTest {
     UserController userController;
 
     @BeforeEach
     public void setup() {
-        userController = new UserController();
+        UserStorage userStorage = new InMemoryUserStorage();
+        UserService userService = new UserService(userStorage);
+        userController = new UserController(userService);
     }
 
     private User createValidUser() {
@@ -26,6 +32,10 @@ class UserControllerTest {
         return user;
     }
 
+    private User createUser() {
+        return userController.create(createValidUser());
+    }
+
     @Test
     public void getAllUsersFor0() {
         int expectedAmountOfUsers = 0;
@@ -35,8 +45,8 @@ class UserControllerTest {
 
     @Test
     public void getAllUsers() {
-        userController.create(createValidUser());
-        userController.create(createValidUser());
+        createUser();
+        createUser();
 
         int expectedAmountOfUsers = 2;
         int actualAmountOfUsers = userController.findAll().size();
@@ -45,8 +55,8 @@ class UserControllerTest {
 
     @Test
     public void getNextId() {
-        User user1 = userController.create(createValidUser());
-        User user2 = userController.create(createValidUser());
+        User user1 = createUser();
+        User user2 = createUser();
 
         Long expectedId1 = 1L;
         Long expectedId2 = 2L;
@@ -57,7 +67,7 @@ class UserControllerTest {
 
     @Test
     public void createUserWithNameKeepsName() {
-        User created = userController.create(createValidUser());
+        User created = createUser();
 
         Assertions.assertEquals("Name", created.getName());
     }
@@ -78,7 +88,7 @@ class UserControllerTest {
 
     @Test
     public void updateChangesAllFields() {
-        User saved = userController.create(createValidUser());
+        User saved = createUser();
 
         User update = new User();
         update.setId(saved.getId());
@@ -99,7 +109,7 @@ class UserControllerTest {
 
     @Test
     public void updateUserWithBlankNameUsesNewLogin() {
-        User saved = userController.create(createValidUser());
+        User saved = createUser();
 
         User update = createValidUser();
         update.setId(saved.getId());
@@ -113,7 +123,7 @@ class UserControllerTest {
 
     @Test
     public void updateUnknownUserThrowsNotFound() {
-        userController.create(createValidUser());
+        createUser();
 
         User update = createValidUser();
         update.setId(999L);
@@ -127,5 +137,135 @@ class UserControllerTest {
                 () -> userController.update(new User()));
 
         Assertions.assertEquals("Id должен быть указан", exception.getMessage());
+    }
+
+    @Test
+    public void friendsListIsEmptyInitially() {
+        User user = createUser();
+
+        Assertions.assertTrue(userController.findFriends(user.getId()).isEmpty());
+    }
+
+    @Test
+    public void addFriendIsMutual() {
+        User user1 = createUser();
+        User user2 = createUser();
+
+        userController.addFriend(user1.getId(), user2.getId());
+
+        List<User> friends1 = userController.findFriends(user1.getId());
+        List<User> friends2 = userController.findFriends(user2.getId());
+        Assertions.assertEquals(1, friends1.size());
+        Assertions.assertEquals(user2.getId(), friends1.getFirst().getId());
+        Assertions.assertEquals(1, friends2.size());
+        Assertions.assertEquals(user1.getId(), friends2.getFirst().getId());
+    }
+
+    @Test
+    public void addSameFriendTwiceDoesNotDuplicate() {
+        User user1 = createUser();
+        User user2 = createUser();
+
+        userController.addFriend(user1.getId(), user2.getId());
+        userController.addFriend(user1.getId(), user2.getId());
+        userController.addFriend(user2.getId(), user1.getId());
+
+        Assertions.assertEquals(1, userController.findFriends(user1.getId()).size());
+        Assertions.assertEquals(1, userController.findFriends(user2.getId()).size());
+    }
+
+    @Test
+    public void addSelfAsFriendIsRejected() {
+        User user = createUser();
+
+        ConditionsNotMetException exception = Assertions.assertThrows(ConditionsNotMetException.class,
+                () -> userController.addFriend(user.getId(), user.getId()));
+
+        Assertions.assertEquals("Нельзя добавить самого себя в друзья", exception.getMessage());
+        Assertions.assertTrue(userController.findFriends(user.getId()).isEmpty());
+    }
+
+    @Test
+    public void addFriendWithUnknownIdThrowsNotFound() {
+        User user = createUser();
+
+        Assertions.assertThrows(NotFoundException.class,
+                () -> userController.addFriend(user.getId(), 999L));
+        Assertions.assertThrows(NotFoundException.class,
+                () -> userController.addFriend(999L, user.getId()));
+        Assertions.assertTrue(userController.findFriends(user.getId()).isEmpty(),
+                "Неудачная операция не должна менять список друзей");
+    }
+
+    @Test
+    public void deleteFriendRemovesFromBothUsers() {
+        User user1 = createUser();
+        User user2 = createUser();
+        userController.addFriend(user1.getId(), user2.getId());
+
+        userController.deleteFriend(user1.getId(), user2.getId());
+
+        Assertions.assertTrue(userController.findFriends(user1.getId()).isEmpty());
+        Assertions.assertTrue(userController.findFriends(user2.getId()).isEmpty());
+    }
+
+    @Test
+    public void deleteNotFriendDoesNothing() {
+        User user1 = createUser();
+        User user2 = createUser();
+
+        Assertions.assertDoesNotThrow(() -> userController.deleteFriend(user1.getId(), user2.getId()));
+        Assertions.assertTrue(userController.findFriends(user1.getId()).isEmpty());
+    }
+
+    @Test
+    public void deleteFriendWithUnknownIdThrowsNotFound() {
+        User user = createUser();
+
+        Assertions.assertThrows(NotFoundException.class,
+                () -> userController.deleteFriend(user.getId(), 999L));
+        Assertions.assertThrows(NotFoundException.class,
+                () -> userController.deleteFriend(999L, user.getId()));
+    }
+
+    @Test
+    public void findFriendsOfUnknownUserThrowsNotFound() {
+        Assertions.assertThrows(NotFoundException.class, () -> userController.findFriends(999L));
+    }
+
+    @Test
+    public void commonFriendsReturnsOnlySharedFriends() {
+        User user1 = createUser();
+        User user2 = createUser();
+        User common = createUser();
+        User onlyUser1Friend = createUser();
+
+        userController.addFriend(user1.getId(), user2.getId());
+        userController.addFriend(user1.getId(), common.getId());
+        userController.addFriend(user2.getId(), common.getId());
+        userController.addFriend(user1.getId(), onlyUser1Friend.getId());
+
+        List<User> commonFriends = userController.findCommonFriends(user1.getId(), user2.getId());
+
+        Assertions.assertEquals(1, commonFriends.size());
+        Assertions.assertEquals(common.getId(), commonFriends.getFirst().getId());
+    }
+
+    @Test
+    public void commonFriendsIsEmptyWhenNoShared() {
+        User user1 = createUser();
+        User user2 = createUser();
+        User user3 = createUser();
+        userController.addFriend(user1.getId(), user3.getId());
+
+        Assertions.assertTrue(userController.findCommonFriends(user1.getId(), user2.getId()).isEmpty());
+    }
+
+    @Test
+    public void commonFriendsWithUnknownUserThrowsNotFound() {
+        User user = createUser();
+
+        Assertions.assertThrows(NotFoundException.class,
+                () -> userController.findCommonFriends(user.getId(), 999L));
     }
 }

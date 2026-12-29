@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.Set;
 
-//I don't know how to check POJO's validation if I use @valid, so I created validator
 class UserValidationTest {
     private static ValidatorFactory factory;
     private static Validator validator;

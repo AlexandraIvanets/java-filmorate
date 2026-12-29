@@ -12,10 +12,10 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.Set;
 
-//I don't know how to check POJO's validation if I use @valid, so I created validator
 class FilmValidationTest {
     private static ValidatorFactory factory;
     private static Validator validator;
+    private static final LocalDate FIRST_FILM_RELEASE_DATE = LocalDate.of(1895, 12, 28);
 
     @BeforeAll
     public static void setupValidator() {
@@ -99,5 +99,49 @@ class FilmValidationTest {
     @Test
     public void emptyFilmIsInvalid() {
         Assertions.assertFalse(validator.validate(new Film()).isEmpty());
+    }
+
+    @Test
+    public void releaseDateOfFirstFilmIsValid() {
+        Film film = createValidFilm();
+        film.setReleaseDate(FIRST_FILM_RELEASE_DATE);
+
+        Assertions.assertTrue(validator.validate(film).isEmpty());
+    }
+
+    @Test
+    public void releaseDateDayAfterFirstFilmIsValid() {
+        Film film = createValidFilm();
+        film.setReleaseDate(FIRST_FILM_RELEASE_DATE.plusDays(1));
+
+        Assertions.assertTrue(validator.validate(film).isEmpty());
+    }
+
+    @Test
+    public void releaseDateDayBeforeFirstFilmIsInvalid() {
+        Film film = createValidFilm();
+        film.setReleaseDate(FIRST_FILM_RELEASE_DATE.minusDays(1));
+
+        Assertions.assertFalse(validator.validate(film).isEmpty());
+    }
+
+    @Test
+    public void releaseDateLongBeforeFirstFilmIsInvalid() {
+        LocalDate[] invalidDates = {LocalDate.of(1890, 3, 25), LocalDate.of(1, 1, 1)};
+
+        for (LocalDate releaseDate : invalidDates) {
+            Film film = createValidFilm();
+            film.setReleaseDate(releaseDate);
+
+            Assertions.assertFalse(validator.validate(film).isEmpty());
+        }
+    }
+
+    @Test
+    public void nullReleaseDateIsInvalid() {
+        Film film = createValidFilm();
+        film.setReleaseDate(null);
+
+        Assertions.assertFalse(validator.validate(film).isEmpty());
     }
 }
